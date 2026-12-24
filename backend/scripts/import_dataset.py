@@ -2,18 +2,18 @@
 import json
 import os
 from pathlib import Path
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-
+from dotenv import load_dotenv
 from app.db.base import Base
 from app.models import Dish, Restaurant
 
-# Load environment variables from backend/.env
+ROOT = Path(__file__).resolve().parents[2]
+
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-ROOT = Path(__file__).resolve().parents[2]
 DATASET_DIR = Path(os.getenv("DATASET_DIR", ROOT / "dataset"))
+
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql+psycopg://twiggy:your_password@localhost:5433/twiggy_genie",
