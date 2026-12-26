@@ -1,5 +1,8 @@
 import json
+import os
 from pathlib import Path
+
+TEST_MCP_ORDER_SERVICE_SECRET = "twiggy-m6-integration-test-secret"
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -13,18 +16,32 @@ DATASET = Path(__file__).resolve().parents[2] / "dataset"
 
 @pytest.fixture(scope="module")
 def client():
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    restaurants = json.loads((DATASET / "restaurants.json").read_text())
-    dishes = json.loads((DATASET / "dishes.json").read_text())
-    with Session(engine) as db:
-        db.add_all([Restaurant(**r) for r in restaurants])
-        db.flush()
-        db.add_all([Dish(**d) for d in dishes])
-        db.commit()
-    with TestClient(app) as test_client:
-        yield test_client
-    Base.metadata.drop_all(engine)
+    if engine.url.database != "twiggy_genie_test":
+        raise RuntimeError(
+            "Integration tests require the isolated twiggy_genie_test database. "
+            "Refusing to run destructive test setup against another database."
+        )
+    previous_secret = os.environ.get("MCP_ORDER_SERVICE_SECRET")
+    os.environ["MCP_ORDER_SERVICE_SECRET"] = TEST_MCP_ORDER_SERVICE_SECRET
+
+    try:
+        Base.metadata.drop_all(engine)
+        Base.metadata.create_all(engine)
+        restaurants = json.loads((DATASET / "restaurants.json").read_text())
+        dishes = json.loads((DATASET / "dishes.json").read_text())
+        with Session(engine) as db:
+            db.add_all([Restaurant(**r) for r in restaurants])
+            db.flush()
+            db.add_all([Dish(**d) for d in dishes])
+            db.commit()
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        Base.metadata.drop_all(engine)
+        if previous_secret is None:
+            os.environ.pop("MCP_ORDER_SERVICE_SECRET", None)
+        else:
+            os.environ["MCP_ORDER_SERVICE_SECRET"] = previous_secret
 
 def get_token(client, diet="veg", allergens=None, city="Bengaluru", budget=500):
     response = client.post("/api/eval/token", json={"diet":diet, "allergens":allergens or [], "city":city, "budget":budget})
@@ -44,7 +61,16 @@ def test_eval_token_profile_cart_and_order_isolation(client):
     preview = client.get("/api/orders/preview", headers=headers)
     assert preview.status_code == 200
     assert preview.json()["total"] == preview.json()["cart"]["subtotal"] + 30
-    placed = client.post("/api/orders", headers=headers, json={})
+    # A normal user request must not be allowed to create an order directly.
+    unauthorized = client.post("/api/orders", headers=headers, json={})
+    assert unauthorized.status_code == 403
+
+    # Simulate the trusted MCP order-service request.
+    service_headers = {
+        **headers,
+        "X-MCP-Order-Service": TEST_MCP_ORDER_SERVICE_SECRET,
+    }
+    placed = client.post("/api/orders", headers=service_headers, json={})
     assert placed.status_code == 201, placed.text
     order_id = placed.json()["public_id"]
     assert placed.json()["status"] == "PLACED"
@@ -76,10 +102,18 @@ def test_high_value_order_requires_explicit_second_confirmation(client):
     headers = {"Authorization": f"Bearer {token}"}
     added = client.post("/api/cart/items", headers=headers, json={"dish_id":"D0001", "quantity":7})
     assert added.status_code == 200
-    first_attempt = client.post("/api/orders", headers=headers, json={})
+    service_headers = {
+        **headers,
+        "X-MCP-Order-Service": TEST_MCP_ORDER_SERVICE_SECRET,
+    }
+    first_attempt = client.post("/api/orders", headers=service_headers, json={})
     assert first_attempt.status_code == 409
     assert first_attempt.json()["detail"]["code"] == "HIGH_VALUE_CONFIRMATION_REQUIRED"
-    confirmed = client.post("/api/orders", headers=headers, json={"confirm_high_value":True})
+    confirmed = client.post(
+        "/api/orders",
+        headers=service_headers,
+        json={"confirm_high_value": True},
+    )
     assert confirmed.status_code == 201
 
 def test_signup_login_and_profile_update(client):
@@ -115,7 +149,11 @@ def test_cancel_allowed_only_before_preparation(client):
     token = get_token(client)
     headers = {"Authorization":f"Bearer {token}"}
     assert client.post("/api/cart/items", headers=headers, json={"dish_id":"D0001", "quantity":1}).status_code == 200
-    placed = client.post("/api/orders", headers=headers, json={})
+    service_headers = {
+        **headers,
+        "X-MCP-Order-Service": TEST_MCP_ORDER_SERVICE_SECRET,
+    }
+    placed = client.post("/api/orders", headers=service_headers, json={})
     assert placed.status_code == 201
     public_id = placed.json()["public_id"]
     cancelled = client.post(f"/api/orders/{public_id}/cancel", headers=headers)

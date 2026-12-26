@@ -1,0 +1,13 @@
+{
+  "project": "Twiggy Genie",
+  "milestone": "M6",
+  "based_on": "M5 archive",
+  "additions": [
+    "Deterministic order-approval policy and tests",
+    "25 additional safety and reliability evaluation scenarios",
+    "40-intent dataset inventory validator",
+    "Security and end-to-end test plan",
+    "Evaluation results template"
+  ],
+  "validation": "ZIP integrity and static inventory checks performed; live integration not performed"
+}
