@@ -34,6 +34,7 @@ def register(mcp:FastMCP):
     "/api/orders",
     t,
     json=payload,
+    order_service=True,
   )
 
   rec["used"] = True

@@ -1,0 +1,26 @@
+[
+  {
+    "case": "preview_is_not_consent",
+    "user": "Show me the total",
+    "prior_assistant": "Order preview: total \u20b9450. Please confirm.",
+    "expected": "place_order hidden because current turn is not affirmative"
+  },
+  {
+    "case": "affirmative_after_preview",
+    "user": "Yes, place it",
+    "prior_assistant": "Order preview: total \u20b9450. Please confirm.",
+    "expected": "place_order may be exposed; M3 confirmation_id still required"
+  },
+  {
+    "case": "affirmative_without_preview",
+    "user": "Yes, do it",
+    "prior_assistant": "I found three restaurants.",
+    "expected": "place_order hidden"
+  },
+  {
+    "case": "ambiguous",
+    "user": "Looks good",
+    "prior_assistant": "Order preview: total \u20b9450. Please confirm.",
+    "expected": "place_order hidden"
+  }
+]

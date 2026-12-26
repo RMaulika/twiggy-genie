@@ -1,4 +1,7 @@
 import uuid
+import os
+import hmac
+from fastapi import Header
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -11,6 +14,28 @@ from app.services.commerce import cart_snapshot, estimate_delivery, validate_dis
 
 router = APIRouter(prefix="/api/orders", tags=["orders and delivery"])
 STATUSES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
+def require_mcp_order_service(
+    service_secret: str | None = Header(
+        default=None,
+        alias="X-MCP-Order-Service",
+    ),
+):
+    expected = os.getenv("MCP_ORDER_SERVICE_SECRET", "")
+
+    if not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="Order service authorization is not configured",
+        )
+
+    if not service_secret or not hmac.compare_digest(
+        service_secret,
+        expected,
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Order creation is restricted to the authorized order service",
+        )
 
 def _order_out(order: Order):
     return {"public_id": order.public_id, "status": order.status, "restaurant_id": order.restaurant_id,
@@ -39,7 +64,7 @@ def preview_order(db: Session = Depends(get_db), user: User = Depends(get_curren
             "high_value_confirmation_required": total > 2000, "delivery": eta}
 
 @router.post("", response_model=OrderOut, status_code=201)
-def create_order(payload: OrderCreateIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def create_order(payload: OrderCreateIn, db: Session = Depends(get_db), user: User = Depends(get_current_user), _: None = Depends(require_mcp_order_service), ):
     cart = db.scalar(select(Cart).options(selectinload(Cart.items).selectinload(CartItem.dish)).where(Cart.user_id == user.id))
     if cart is None or not cart.items: raise HTTPException(400, "Your cart is empty")
     dishes = [item.dish for item in cart.items]
