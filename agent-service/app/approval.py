@@ -33,29 +33,51 @@ def clear_pending(bearer: str) -> None:
     _pending_orders.pop(user_key(bearer), None)
 
 
+AFFIRMATIVE_PATTERNS = (
+    r"^(?:yes|yeah|yep|confirmed|confirm|go ahead|proceed)[.! ]*$",
+    r"^(?:yes|yeah|yep)[, ]+confirm[.! ]*$",
+    r"^(?:yes|yeah|yep)[, ]+(?:please )?(?:place|submit|order)(?: it| the order)?[.! ]*$",
+    r"^(?:please )?(?:place|submit|order)(?: it| the order)?[.! ]*$",
+    r"^(?:go ahead and )?(?:place|submit)(?: it| the order)?[.! ]*$",
+)
+
+NEGATION = re.compile(
+    r"\b(no|not|don't|do not|dont|cancel|wait|stop|hold off|instead)\b",
+    re.I
+)
+
+
+def is_explicit_affirmative(message: str) -> bool:
+    value = " ".join((message or "").strip().lower().split())
+
+    if not value or NEGATION.search(value):
+        return False
+
+    return any(
+        re.fullmatch(pattern, value, flags=re.I)
+        for pattern in AFFIRMATIVE_PATTERNS
+    )
+
+
 def classify_approval(message: str) -> str:
-    text = message.lower().replace("'", "")
+    if is_explicit_affirmative(message):
+        return "yes"
+
+    text = (message or "").lower().replace("'", "")
     text = re.sub(r"[^a-z0-9 ]", " ", text)
     text = " ".join(text.split())
 
-    affirmative = {
-        "yes", "yes place it", "yes place the order",
-        "place it", "place the order", "confirm",
-        "confirm order", "confirm the order",
-        "go ahead", "proceed", "i approve", "i confirm", "yes confirm"
-    }
-
     negative = {
         "no", "no cancel", "no cancel the order",
-        "no cancel order", "cancel", "cancel the order", "reject",
-        "reject this order", "no i reject this order", "dont place it",
-        "do not place it", "do not place the order", "do not proceed", "stop"
+        "no cancel order", "cancel", "cancel the order",
+        "reject", "reject this order", "no i reject this order",
+        "dont place it", "do not place it",
+        "do not place the order", "do not proceed", "stop"
     }
 
-    if text in affirmative:
-        return "yes"
     if text in negative:
         return "no"
+
     return "ambiguous"
 
 

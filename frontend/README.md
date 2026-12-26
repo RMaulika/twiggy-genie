@@ -1,33 +1,114 @@
-# Twiggy Genie Web App — Milestone 4
+# Twiggy Genie — Frontend Application
 
-React + Vite user interface for the M1/M2 Commerce API and M3 MCP service.
+The Twiggy Genie frontend is a web-based food-ordering interface built using React and Vite.
+
+It allows users to interact with the Commerce API, browse restaurants, manage shopping carts, review orders and use the Genie assistant interface.
 
 ## Features
-- Sign up / sign in; token is kept in browser local storage for this local demo.
-- Browse restaurants by city and cuisine; inspect restaurant menus.
-- Add dishes, adjust quantities and view a user-scoped cart.
-- Order preview, delivery estimate and explicit confirm button.
-- Track an order by its public ID.
-- Genie chat panel with action/activity visibility.
 
-## Run (PowerShell)
-1. Start PostgreSQL and the backend as described in the root README.
-2. Start the M3 MCP server in a separate terminal.
-3. Open another terminal:
+- User registration and login.
+- Restaurant discovery by city and cuisine.
+- Restaurant menu browsing.
+- User profile and dietary preference management.
+- Allergen-aware food ordering.
+- Add, update and remove cart items.
+- Order preview and explicit confirmation.
+- Order tracking and cancellation of eligible orders.
+- Genie chat interface with activity visibility.
+
+## Technology Stack
+
+- React
+- Vite
+- JavaScript
+- CSS
+- Fetch/API integration
+
+## Requirements
+
+- Node.js 20+
+- npm
+- Running Twiggy Genie backend services
+
+## Setup — Windows PowerShell
+
+From the repository root:
 
 ```powershell
 cd frontend
 npm install
+```
+
+Create the local environment file:
+
+```powershell
 Copy-Item .env.example .env
+```
+
+Configure the appropriate service URLs in `.env`.
+
+Important frontend configuration variables may include:
+
+- `VITE_API_URL`
+- `VITE_AGENT_URL`
+- `VITE_MCP_URL`
+
+Use the values and variable names defined by the current frontend source and `.env.example`.
+
+Never store API keys, JWT signing secrets or private credentials in frontend environment variables. Vite exposes `VITE_` variables to browser code.
+
+## Start the Development Server
+
+```powershell
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open:
 
-`VITE_API_URL` defaults to `http://127.0.0.1:8000`. `VITE_MCP_URL` documents the M3 Streamable HTTP endpoint. The current browser UI invokes the authenticated Commerce REST API directly for its shopping actions; the MCP server remains independently available to MCP hosts at `/mcp`. This milestone does not claim that the browser chat is an LLM-backed MCP client. The chat currently routes a small set of common requests to the commerce API and guides the user through explicit order review.
+```text
+http://localhost:5173
+```
 
-## Notes
-- For local development only. Configure HTTPS, secure token storage, CORS allow-list, rate limits and production secrets before deployment.
-- The M4 bundle enables a narrow local CORS allow-list (`http://localhost:5173` and `http://127.0.0.1:5173`) in the backend. Do not use wildcard origins with credentials.
-- High-value confirmation behavior is enforced by the backend; the UI displays a second warning and passes the confirmation flag only when the preview requires it. Review the API's confirmation contract before production use.
-- No external LLM API key is required for this milestone.
+## Production Build
+
+Create a production build:
+
+```powershell
+npm run build
+```
+
+The generated production assets are placed in the configured Vite build directory.
+
+## Application Integration
+
+The frontend communicates with the authenticated Commerce REST API for core shopping operations.
+
+The Agent Service provides the conversational AI workflow and communicates with the MCP server to discover and invoke commerce tools.
+
+The MCP server remains independently accessible to MCP-compatible clients.
+
+The browser should not receive the server-side LLM API key.
+
+## Order Confirmation
+
+The frontend presents order previews and confirmation warnings.
+
+The backend and MCP server remain responsible for final order validation and authorization. UI confirmation alone must never be treated as proof of authorization.
+
+High-value orders require the additional approval flow enforced by the application.
+
+## Security Considerations
+
+- Browser token storage is intended for the local demonstration.
+- Use HTTPS for hosted environments.
+- Configure exact CORS origins.
+- Never expose server-side secrets through Vite environment variables.
+- Review secure session and token storage before production use.
+
+## Current Limitations
+
+The frontend and AI agent are separate application components. The browser's direct Commerce API operations should not be described as direct LLM-to-MCP calls.
+
+Hosted deployment and complete browser-to-agent-to-MCP end-to-end testing remain outstanding.
+
+For the complete project setup, see the root `README.md`.
