@@ -1,5 +1,16 @@
 # Twiggy Genie – AI-Powered Food Ordering Assistant
 
+
+## 🌐 Live Demo
+
+**Try Twiggy-Genie here:**
+
+[🚀 Open Twiggy-Genie](https://twiggy-genie-frontend-topaz.vercel.app/)
+
+Explore restaurants, browse menus, manage your cart, and preview orders using our deployed application.
+
+
+
 Twiggy Genie is a full-stack food ordering application that I developed to make restaurant discovery and ordering easier through a conversational AI assistant.
 
 Users can search for restaurants, explore menus, manage their carts and place orders. The project uses a FastAPI backend, PostgreSQL database, MCP server, AI agent service and React frontend.
