@@ -877,7 +877,15 @@ export default function App() {
       )}
 
       <footer>
-        TWIGGY GENIE <span>·</span> Built for the Twiggy Genie challenge <span>·</span> M5 AI Agent
+        TWIGGY GENIE <span>·</span> Your AI-Powered Food Ordering Assistant
+        <span>·</span> Made with ❤️ <span>·</span>
+        <a
+          href="https://github.com/RMaulika/twiggy-genie"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
       </footer>
     </div>
   );
